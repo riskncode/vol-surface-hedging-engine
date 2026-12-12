@@ -1,0 +1,74 @@
+# Delta / delta-vega hedging experiment. Validated by
+# volengine.utils.config.HedgingConfig.
+
+seed: 2026
+environment: synthetic       # synthetic (QE Heston paths) | historical (snapshot replay)
+
+simulation:
+  dgp_source: fitted         # fitted: Heston calibrated to the frozen snapshot | config: params below
+  n_paths: 5000
+  n_steps: 60                # rebalancing grid points over the horizon
+  horizon_years: 0.0821918   # 30 calendar days
+  spot: 95000.0
+  rate: 0.0
+  dividend_yield: 0.0
+  antithetic: true
+  psi_c: 1.5
+  heston:                    # DGP when dgp_source = config (also the fallback)
+    kappa: 2.5
+    theta: 0.36
+    sigma_v: 1.4
+    rho: -0.35
+    v0: 0.32
+
+book:
+  # Short option book (quantity < 0 means the desk sold the option).
+  positions:
+    - {kind: put, moneyness: 0.90, expiry_years: 0.1643836, quantity: -10.0}
+    - {kind: call, moneyness: 1.00, expiry_years: 0.1643836, quantity: -10.0}
+    - {kind: call, moneyness: 1.10, expiry_years: 0.1643836, quantity: -10.0}
+
+hedge_instrument:
+  kind: call
+  moneyness: 1.00            # liquid ATM option, re-struck only at inception
+  expiry_years: 0.25
+
+rebalance:
+  mode: clock                # clock | band
+  clock_every_n_steps: 1     # 1 -> every grid step (here ~12 hours)
+  band_delta_tolerance: 0.5  # |net delta| threshold for band mode, in BTC
+
+costs:
+  spot:
+    half_spread_bps: 0.5
+    maker_fee_bps: 0.0
+    taker_fee_bps: 5.0
+    use_taker: true
+  option:
+    spread_regimes_bps: [0.0, 5.0, 15.0]  # full option bid-ask spread in bps of underlying notional; half paid per trade
+    maker_fee_bps: 0.0
+    taker_fee_bps: 3.0
+    use_taker: true
+  option_fee_cap_premium_frac: 0.125   # Deribit caps option fees at 12.5% of the premium
+  unwind_at_horizon: false
+
+strategies: [unhedged, bs_delta, sabr_bartlett, heston_delta_vega]
+
+risk:
+  es_level: 0.99
+
+misspecified_hedger:         # robustness run: hedger uses perturbed Heston parameters
+  enabled: true
+  kappa_mult: 0.5
+  theta_mult: 1.25
+  sigma_v_mult: 0.6
+  rho_shift: 0.25
+
+engine:
+  grid_x_max: 1.5            # Heston price grids over ln(F/K) x sqrt(v)
+  grid_n_x: 121
+  grid_n_s: 41
+  grid_s_min: 0.02
+  cos_terms: 128
+  cos_L: 10.0
+  sabr_beta: 1.0

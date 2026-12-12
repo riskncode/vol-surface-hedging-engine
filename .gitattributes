@@ -1,0 +1,13 @@
+# Normalise line endings; keep shell scripts LF even on Windows checkouts.
+* text=auto eol=lf
+*.sh text eol=lf
+
+# Binary data and figures: never diff or merge as text.
+*.parquet binary
+*.png binary
+*.zip binary
+
+# GitHub language stats: generated outputs do not count as source.
+docs/results/** linguist-generated=true
+docs/figures/** linguist-generated=true
+notebooks/*.ipynb linguist-documentation=true

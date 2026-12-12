@@ -1,0 +1,96 @@
+# Daily Deribit option-chain snapshots, stored on the `data-snapshots` branch.
+#
+# Runs at 08:05 UTC (5 minutes after Deribit's daily expiry) and can be started
+# by hand from the Actions tab. No API key is needed: Deribit's public REST API
+# is used. Each run appends one parquet per currency plus a line in
+# snapshots/manifest.jsonl, commits them to `data-snapshots` (an orphan branch
+# created on the first run, so main stays small), and uploads them as an
+# artifact. A failed fetch fails the job, so GitHub emails the repo owner.
+#
+# Note: GitHub pauses scheduled workflows after 60 days without repository
+# activity; re-enable it from the Actions tab if that happens.
+
+name: collect-snapshots
+
+on:
+  schedule:
+    - cron: "5 8 * * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Collect even if today's snapshot exists"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: collect-snapshots
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PYTHONPATH: src            # pure-Python data layer: no C++ build needed
+      STORE: ${{ github.workspace }}/store
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install data-layer dependencies
+        run: python -m pip install numpy scipy polars pyarrow httpx pydantic pyyaml
+
+      - name: Check out the data branch (created on the first run)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin data-snapshots >/dev/null; then
+            git fetch --depth 1 origin data-snapshots
+            git worktree add "$STORE" FETCH_HEAD
+          else
+            git worktree add --detach "$STORE"
+            cd "$STORE"
+            git checkout --orphan data-snapshots
+            git rm -rq --cached .
+            find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+            printf '# Deribit snapshots\n\nWritten daily by .github/workflows/collect_snapshots.yml on main.\n' > README.md
+          fi
+
+      - name: Collect BTC and ETH chains
+        id: collect
+        run: |
+          FORCE=""
+          if [ "${{ inputs.force }}" = "true" ]; then FORCE="--force"; fi
+          python -m volengine.data.collect_snapshots once --currency BTC ETH \
+            --out "$STORE/snapshots" --attempts 4 --retry-wait 30 $FORCE
+
+      - name: Commit to data-snapshots
+        if: always()
+        run: |
+          cd "$STORE"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "nothing to commit"
+          else
+            git commit -q -m "snapshots: $(date -u +%Y-%m-%dT%H:%MZ)"
+            git push origin HEAD:data-snapshots
+          fi
+
+      - name: List collected snapshots
+        if: always()
+        run: python -m volengine.data.collect_snapshots list --currency BTC ETH --out "$STORE/snapshots"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: deribit-snapshots-${{ github.run_id }}
+          path: store/snapshots
+          if-no-files-found: ignore
+          retention-days: 30

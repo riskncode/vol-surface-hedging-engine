@@ -1,0 +1,16 @@
+name: Feature or research idea
+description: A new model, strategy, data source or diagnostic
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: Proposal
+      description: What should be added, and what question would it answer?
+    validations:
+      required: true
+  - type: textarea
+    id: validation
+    attributes:
+      label: How would we verify it?
+      description: A limit case, a parity check, a benchmark or a reference result.

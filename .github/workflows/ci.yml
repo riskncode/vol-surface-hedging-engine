@@ -1,0 +1,63 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-test:
+    name: build + test (py${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12"]
+    env:
+      # Portable binary: CI runners and the machines that might reuse a cached
+      # build do not share a CPU model, so never compile with -march=native.
+      VOLENGINE_NATIVE: "OFF"
+      CMAKE_BUILD_PARALLEL_LEVEL: "2"
+      CMAKE_GENERATOR: Ninja
+      MPLBACKEND: Agg
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      - name: Install build and dev dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install "scikit-build-core>=0.9" "pybind11>=2.12" "cmake>=3.18" "ninja>=1.10"
+          python -m pip install numpy scipy polars pyarrow httpx pydantic pyyaml matplotlib plotly numba
+          python -m pip install pytest ruff mypy types-PyYAML
+
+      - name: Build C++20 extension (scikit-build-core)
+        run: python -m pip install -e . --no-build-isolation --no-deps -v
+
+      - name: Kernel self-checks
+        run: python colab_setup.py --target . --stages verify
+
+      - name: Ruff
+        run: python -m ruff check .
+
+      - name: Mypy
+        run: python -m mypy
+
+      - name: Pytest (5 verification gates)
+        run: python -m pytest -q
+
+      - name: Benchmarks (smoke run)
+        env:
+          MPLBACKEND: Agg
+        run: |
+          python benchmarks/bench_python_vs_cpp.py --quick --repeats 2
+          python benchmarks/bench_hedging_ablation.py --quick --no-figures

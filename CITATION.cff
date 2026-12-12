@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "vol-surface-hedging-engine: volatility-surface calibration and delta-vega hedging for Deribit BTC options"
+type: software
+authors:
+  - name: "vol-surface-hedging-engine contributors"
+version: 0.1.0
+date-released: 2026-12-12
+license: MIT
+keywords:
+  - implied volatility
+  - SABR
+  - Heston
+  - COS method
+  - delta-vega hedging
+  - Deribit
+  - pybind11

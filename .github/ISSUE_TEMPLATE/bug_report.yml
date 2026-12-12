@@ -1,0 +1,47 @@
+name: Bug report
+description: Something builds, runs or computes incorrectly
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you ran, what you expected and what you got.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal reproduction
+      description: Commands or a short Python snippet. Use the offline snapshot if possible.
+      render: python
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Output / traceback
+      render: text
+  - type: dropdown
+    id: env
+    attributes:
+      label: Environment
+      options:
+        - Google Colab
+        - Linux
+        - macOS
+        - Windows (WSL)
+        - Windows (native)
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Python and compiler versions
+      placeholder: "Python 3.12, GCC 11.4, CMake 3.30"
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: "`python colab_setup.py --stages verify` output is included above (or it passes)"

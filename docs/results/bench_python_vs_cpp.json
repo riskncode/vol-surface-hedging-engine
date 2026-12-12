@@ -1,0 +1,67 @@
+{
+  "machine": {
+    "python": "3.13.18",
+    "platform": "Linux-6.18.44-fc-v1523-x86_64-with-glibc2.39",
+    "processor": "x86_64",
+    "cpu_count": 4
+  },
+  "threads": 4,
+  "rows": [
+    {
+      "workload": "Implied vol, 10k options",
+      "python_ms": 54.97609300005024,
+      "cpp_ms": 3.5480120000102033,
+      "speedup": 15.494900524545052,
+      "items": 10000,
+      "cpp_items_per_s": 2818479.757106583,
+      "cpp_mt_ms": 1.4964140000301995,
+      "speedup_mt": 36.738558312700064
+    },
+    {
+      "workload": "Heston COS, 10k options / 8 expiries",
+      "python_ms": 67.12896499999488,
+      "cpp_ms": 6.743624000023374,
+      "speedup": 9.954434737132765,
+      "items": 10000,
+      "cpp_items_per_s": 1482882.2010191167
+    },
+    {
+      "workload": "Heston COS, 10k options / 10k expiries",
+      "python_ms": 4371.761363000019,
+      "cpp_ms": 277.4258160000045,
+      "speedup": 15.758307665930946,
+      "items": 10000,
+      "cpp_items_per_s": 36045.6721158201
+    },
+    {
+      "workload": "SABR vol (Hagan + Obloj), 10k strikes",
+      "python_ms": 2.083418999973219,
+      "cpp_ms": 0.3437199999893892,
+      "speedup": 6.06138426637244,
+      "items": 10000,
+      "cpp_items_per_s": 29093448.156373516
+    },
+    {
+      "workload": "QE Monte Carlo, 50k paths x 60 steps",
+      "python_ms": 289.3165250000038,
+      "cpp_ms": 188.67066900003238,
+      "speedup": 1.5334472842726505,
+      "items": 3000000,
+      "cpp_items_per_s": 15900722.75621965,
+      "cpp_mt_ms": 51.82995199999141,
+      "speedup_mt": 5.582033435030999
+    },
+    {
+      "workload": "Heston calibration, 8 expiries (180 quotes)",
+      "python_ms": 1432.1472729999982,
+      "cpp_ms": 97.13932400001113,
+      "speedup": 14.743228736076382,
+      "items": 180,
+      "cpp_items_per_s": 1853.0085714821257
+    }
+  ],
+  "targets": {
+    "implied_vol_10k_ms": 2.0,
+    "heston_calibration_ms": 500.0
+  }
+}

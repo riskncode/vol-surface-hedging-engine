@@ -1,0 +1,76 @@
+# Surface construction and calibration settings for the Deribit BTC chain.
+# Validated by volengine.utils.config.SurfaceConfig.
+
+data:
+  currency: BTC
+  source: offline            # offline | live  (live falls back to offline on any API error)
+  snapshot_path: data/sample/deribit_btc_2026_snapshot.parquet
+  api_base_url: https://www.deribit.com/api/v2
+  request_timeout_s: 10.0
+  max_retries: 3
+  snapshot_seed: 20260115    # seed of the deterministic offline chain builder
+
+filters:
+  min_bid: 0.0               # strictly positive bids only (bid > min_bid)
+  max_rel_spread: 0.15       # (ask - bid) / mid
+  min_open_interest: 1.0     # contracts
+  min_days_to_expiry: 2.0    # drop gamma-pinning noise near expiry
+  max_abs_log_moneyness: 1.5 # |ln(K / F)| cap applied after the forward bootstrap
+
+expiry_buckets:
+  # Target year fractions; each bucket keeps the listed expiry closest to the
+  # target within the tolerance. Eight buckets -> the 8-expiry Heston fit.
+  targets_years: [0.02, 0.04, 0.08, 0.17, 0.25, 0.5, 0.75, 1.0]
+  tolerance_years: 0.06
+  holdout_expiry_index: 4    # intermediate expiry held out for OOS validation
+
+forward_bootstrap:
+  n_atm_pairs: 6             # nearest-to-ATM call/put pairs used per expiry
+  weight_power: 1.0          # weight = 1 / spread^p on the parity regression
+  min_pairs: 3
+  max_discount_rate: 0.25    # sanity bound on -ln(D) / T
+
+iv_solver:
+  sigma_lo: 1.0e-8
+  sigma_hi: 10.0
+  vega_floor: 1.0e-8
+  xtol: 1.0e-15
+  max_iter: 100
+  use_cpp: true
+
+sabr:
+  beta: 1.0                  # fixed to break (beta, rho) collinearity; 0.5 also supported
+  obloj: true
+  weight_eps: 1.0e-6         # w_i = 1 / (dsigma_i^2 + eps)
+  bounds:
+    alpha: [1.0e-4, 5.0]
+    rho: [-0.999, 0.999]
+    nu: [1.0e-4, 5.0]
+  max_nfev: 400
+
+heston:
+  cos_terms: 128
+  cos_L: 10.0
+  global_search: sobol       # sobol | differential_evolution
+  sobol_points: 32
+  de_maxiter: 30
+  de_popsize: 12
+  local_method: least_squares  # least_squares (LM/TRF) | L-BFGS-B
+  seed: 7
+  bounds:
+    kappa: [0.05, 15.0]
+    theta: [0.01, 2.0]
+    sigma_v: [0.05, 5.0]
+    rho: [-0.99, 0.5]
+    v0: [0.01, 2.0]
+
+validation:
+  holdout_strike_fraction: 0.2
+  holdout_seed: 11
+
+arbitrage:
+  calendar_tol: 1.0e-10      # allowed negative dw/dT before flagging
+  butterfly_tol: 1.0e-10     # allowed negative g(k) before flagging
+  k_grid: {min: -1.0, max: 1.0, n: 121}
+  t_grid_points: 40
+  block_on_violation: true   # raise before Dupire extraction if gates fail
