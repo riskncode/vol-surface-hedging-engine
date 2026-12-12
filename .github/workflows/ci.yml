@@ -49,7 +49,10 @@ jobs:
       - name: Ruff
         run: python -m ruff check .
 
+      # NumPy's type stubs differ between the versions pip resolves for each
+      # Python, so type-check once against the newest toolchain.
       - name: Mypy
+        if: matrix.python-version == '3.12'
         run: python -m mypy
 
       - name: Pytest (5 verification gates)
