@@ -13,8 +13,11 @@
 name: collect-snapshots
 
 on:
+  # GitHub can delay or drop scheduled runs, so a second slot retries the
+  # same day. The collector skips a currency once today's snapshot exists.
   schedule:
     - cron: "5 8 * * *"
+    - cron: "35 14 * * *"
   workflow_dispatch:
     inputs:
       force:

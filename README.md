@@ -259,7 +259,7 @@ python -m volengine.data.collect_snapshots list                       # what has
 
 | Where | How |
 | --- | --- |
-| GitHub Actions (recommended, hands-free) | `.github/workflows/collect_snapshots.yml` runs daily, commits the parquet files to an orphan `data-snapshots` branch (main stays small) and uploads them as an artifact. Enable Actions on the repo; trigger it once by hand from the Actions tab to create the branch. GitHub pauses scheduled workflows after 60 days without repo activity. |
+| GitHub Actions (recommended, hands-free) | `.github/workflows/collect_snapshots.yml` runs daily, commits the parquet files to an orphan `data-snapshots` branch (main stays small) and uploads them as an artifact. A second slot at 14:35 UTC retries if GitHub drops the morning run (a currency already collected that day is skipped). Enable Actions on the repo; trigger it once by hand from the Actions tab to create the branch. GitHub pauses scheduled workflows after 60 days without repo activity. |
 | Laptop / server (cron) | `5 8 * * * cd /path/to/vol-surface-hedging-engine && .venv/bin/python -m volengine.data.collect_snapshots once >> data/snapshots/cron.log 2>&1` (the cron time is in the machine's time zone; on an IST machine use `35 13 * * *`). On Windows, Task Scheduler with the same command. |
 | Always-on machine | `python -m volengine.data.collect_snapshots daily` (restarts are safe: an already-covered day is skipped). |
 | Colab | Colab cannot schedule itself; run `once --out /content/drive/MyDrive/vse_snapshots` whenever you open a session, or use one of the options above and copy the store to Drive. |

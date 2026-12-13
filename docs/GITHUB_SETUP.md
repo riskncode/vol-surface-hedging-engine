@@ -45,7 +45,8 @@ git push -u origin main
    "Read and write permissions". The snapshot collector needs this to push.
 3. **Start the snapshot history**: Actions > collect-snapshots > Run workflow with
    `force: true`. This creates the orphan `data-snapshots` branch; afterwards it
-   runs daily at 08:05 UTC. GitHub pauses scheduled workflows after 60 days with
+   runs daily at 08:05 UTC, with a 14:35 UTC retry slot in case GitHub drops
+   the morning run. GitHub pauses scheduled workflows after 60 days with
    no repository activity, so push something (or re-enable) if it goes quiet.
 4. **Profile polish** (optional): add topics such as `quantitative-finance`,
    `volatility`, `heston`, `sabr`, `pybind11`, `cpp20`; pin the repository on
